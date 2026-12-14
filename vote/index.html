@@ -28,6 +28,9 @@ dialog::backdrop{background:#0009}
 .center{text-align:center}
 .center h2{font-size:22px;margin-bottom:8px}
 .picks{font-size:20px;font-weight:700;color:#F4651A;margin:14px 0}
+.clock{display:flex;justify-content:center;gap:8px;margin:18px 0}
+.clock div{background:#eaf2ff;border-radius:14px;padding:12px 0;width:72px;font-size:12px}
+.clock b{display:block;font-size:30px;color:#F4651A;font-variant-numeric:tabular-nums}
 .row{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px;font-weight:700}
 .row span:first-child{width:52px}
 .track{flex:1;background:#eaf2ff;border-radius:99px;height:18px;overflow:hidden}
@@ -66,14 +69,14 @@ const TEAMS = ["第 1 組","第 2 組","第 3 組","第 4 組","第 5 組","第 
 
 const DEMO = !LIFF_ID || !API_URL;
 const $ = id => document.getElementById(id);
-let state = null, picks = [], sending = false, timer;
-const demoDB = { voted:null, revealed:false, base:[6,11,4,15,9,7,12,3,5] };
+let state = null, picks = [], sending = false, timer, tick, offset = 0;
+const demoDB = { openAt:0, voted:null, revealed:false, base:[6,11,4,15,9,7,12,3,5] };
 
 async function api(action, extra){
   if (DEMO) {
     if (action === "vote") demoDB.voted = extra.teams;
     const counts = demoDB.base.map((n,i)=> n + (demoDB.voted && demoDB.voted.includes(i+1) ? 1 : 0));
-    return { ok:true, voted:demoDB.voted, revealed:demoDB.revealed, counts: demoDB.revealed ? counts : null };
+    return { ok:true, openAt:demoDB.openAt, now:Date.now(), voted:demoDB.voted, revealed:demoDB.revealed, counts: demoDB.revealed ? counts : null };
   }
   const res = await fetch(API_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" },
     body: JSON.stringify({ action, idToken: liff.getIDToken(), ...extra }) });
@@ -82,10 +85,34 @@ async function api(action, extra){
   return data;
 }
 
+// 用後端時間計算倒數，手機時間不準也沒關係
+function keep(data){
+  if (data.now) { offset = data.now - Date.now(); delete data.now; }
+  return data;
+}
+const left = () => (state.openAt || 0) - (Date.now() + offset);
+
+function countdown(app){
+  const d = new Date(state.openAt);
+  app.className = "card center";
+  app.innerHTML = `<h2>投票即將開始</h2><p class="hint">${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")} 開放</p><div class="clock" id="clock"></div><p class="hint">時間到會自動開始，不用重新整理</p>`;
+  const paint = () => {
+    const s = Math.ceil(left()/1000);
+    if (s <= 0) return render();
+    const parts = [[Math.floor(s/86400),"天"],[Math.floor(s/3600)%24,"時"],[Math.floor(s/60)%60,"分"],[s%60,"秒"]];
+    $("clock").innerHTML = parts.filter((p,i)=> i || p[0]).map(p=>`<div><b>${String(p[0]).padStart(2,"0")}</b>${p[1]}</div>`).join("");
+  };
+  tick = setInterval(paint, 500);
+  paint();
+}
+
 function render(){
   const app = $("app"), bar = $("bar");
   bar.innerHTML = "";
-  if (state.revealed) {
+  clearInterval(tick);
+  if (!state.revealed && !state.voted && left() > 0) {
+    countdown(app);
+  } else if (state.revealed) {
     const total = state.counts, max = Math.max(...total, 1);
     const order = TEAMS.map((name,i)=>({name, n: total[i]})).sort((a,b)=>b.n-a.n);
     app.className = "card";
@@ -109,15 +136,16 @@ function render(){
     $("send").onclick = () => { $("confirmPicks").textContent = picks.map(n=>TEAMS[n-1]).join("、"); $("confirm").showModal(); };
   }
   if (DEMO) {
-    $("demo").innerHTML = '<div class="demo">示範版（假資料）<br><button id="reveal">模擬主辦公布結果</button><button id="reset">重新開始</button></div>';
-    $("reveal").onclick = async () => { demoDB.revealed = true; state = await api("status"); render(); };
-    $("reset").onclick = async () => { demoDB.revealed = false; demoDB.voted = null; picks = []; state = await api("status"); render(); };
+    $("demo").innerHTML = '<div class="demo">示範版（假資料）<br><button id="soon">模擬倒數 10 秒</button><button id="reveal">模擬主辦公布結果</button><button id="reset">重新開始</button></div>';
+    $("soon").onclick = async () => { demoDB.openAt = Date.now()+10000; demoDB.revealed = false; demoDB.voted = null; picks = []; state = keep(await api("status")); render(); };
+    $("reveal").onclick = async () => { demoDB.revealed = true; state = keep(await api("status")); render(); };
+    $("reset").onclick = async () => { demoDB.revealed = false; demoDB.voted = null; demoDB.openAt = 0; picks = []; state = keep(await api("status")); render(); };
   }
 }
 
 async function refresh(){
   try {
-    const data = await api("status");
+    const data = keep(await api("status"));
     if (data.ok && JSON.stringify(data) !== JSON.stringify(state)) { state = data; render(); }
   } catch (e) {}
   // 每 10～13 秒更新一次，避免大家同時打到後端
@@ -129,7 +157,7 @@ $("ok").onclick = async () => {
   $("confirm").close(); sending = true; render();
   try {
     const data = await api("vote", { teams: picks });
-    if (data.ok) state = data; else alert(data.message || "送出失敗，請再試一次");
+    if (data.ok) state = keep(data); else alert(data.message || "送出失敗，請再試一次");
   } catch (e) { alert("網路不穩，請再試一次"); }
   sending = false; render();
 };
@@ -142,7 +170,7 @@ $("ok").onclick = async () => {
       await liff.init({ liffId: LIFF_ID });
       if (!liff.isLoggedIn()) { liff.login(); return; }
     }
-    state = await api("status");
+    state = keep(await api("status"));
     if (!state.ok) throw new Error(state.message);
     render();
     if (!DEMO) timer = setTimeout(refresh, 10000);

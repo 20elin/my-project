@@ -9,6 +9,11 @@ function setup() {
   const settings = ss.getSheetByName('settings') || ss.insertSheet('settings');
   settings.getRange('A1').setValue('公布結果（打勾即公布，投票同時截止）');
   settings.getRange('B1').insertCheckboxes();
+  settings.getRange('A2').setValue('開放投票時間（留空＝立即開放）');
+  settings.getRange('B2').setNumberFormat('yyyy/mm/dd hh:mm')
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build());
+  settings.autoResizeColumn(1);
+  settings.setColumnWidth(2, 160);
 }
 
 function doPost(e) {
@@ -22,6 +27,7 @@ function doPost(e) {
       lock.waitLock(20000);   // 排隊寫入，避免同一人連點投兩次
       try {
         if (isRevealed()) return reply({ ok: false, message: '投票已經截止' });
+        if (Date.now() < openAt()) return reply({ ok: false, message: '投票還沒開始' });
         if (findVote(user.sub)) return reply({ ok: false, message: '這個 LINE 帳號已經投過了' });
         const t = body.teams;
         const valid = Array.isArray(t) && t.length === 2 && t[0] !== t[1] &&
@@ -36,7 +42,7 @@ function doPost(e) {
 
     const revealed = isRevealed();
     // 公布前不回傳票數，懂技術的人也看不到
-    return reply({ ok: true, voted: findVote(user.sub), revealed: revealed, counts: revealed ? tally() : null });
+    return reply({ ok: true, openAt: openAt(), now: Date.now(), voted: findVote(user.sub), revealed: revealed, counts: revealed ? tally() : null });
   } catch (err) {
     return reply({ ok: false, message: '系統忙碌，請再試一次' });
   }
@@ -54,6 +60,10 @@ function verify(idToken) {
 
 function sheet(name) { return SpreadsheetApp.getActive().getSheetByName(name); }
 function isRevealed() { return sheet('settings').getRange('B1').getValue() === true; }
+function openAt() {
+  const v = sheet('settings').getRange('B2').getValue();
+  return v instanceof Date ? v.getTime() : 0;
+}
 function rows() { return sheet('votes').getDataRange().getValues().slice(1); }
 function findVote(userId) {
   const row = rows().find(r => r[1] === userId);
