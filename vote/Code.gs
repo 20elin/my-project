@@ -1,5 +1,5 @@
 // 貼到 Google 試算表的「擴充功能 → Apps Script」
-const CHANNEL_ID = '';   // LINE Login 頻道的 Channel ID（數字）
+const CHANNEL_ID = '2013174072';   // LINE Login 頻道的 Channel ID（數字）
 
 // 第一次使用先手動執行一次，建立兩個工作表
 function setup() {
