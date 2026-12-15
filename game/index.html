@@ -33,11 +33,17 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1}
 #bar{height:10px;border-radius:99px;background:rgba(90,10,5,.4);overflow:hidden}
 #bar i{display:block;height:100%;background:var(--gold);transform-origin:left;border-radius:99px}
 #bar.hot i{background:#ffa53c}
-#countdown{position:absolute;z-index:4;inset:0;display:none;align-items:center;justify-content:center;font:900 130px/1 var(--serif);color:var(--gold);text-shadow:0 7px 0 var(--redD);pointer-events:none}
+#cdHint{position:absolute;z-index:4;left:0;right:0;bottom:calc(var(--potb,120px));display:none;flex-direction:column;align-items:center;gap:72px;pointer-events:none}
+.cdTrack{display:flex;align-items:center;gap:150px;height:70px;position:relative;color:var(--goldL);font:900 22px/1 var(--sans)}
+.cdTrack img{position:absolute;left:50%;top:14px;width:50px;margin-left:-25px;animation:cdswipe 1.4s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(90,10,5,.35))}
+@keyframes cdswipe{0%,100%{transform:translateX(-50px) rotate(-8deg)}50%{transform:translateX(50px) rotate(8deg)}}
+#cdHint b{font:800 15px/1 var(--sans);color:#fff;background:rgba(90,10,5,.4);padding:7px 14px;border-radius:99px}
+#countdown{position:absolute;z-index:4;inset:0 0 30% 0;display:none;align-items:center;justify-content:center;font:900 130px/1 var(--serif);color:var(--gold);text-shadow:0 7px 0 var(--redD);pointer-events:none}
 /* screens */
 .screen{position:absolute;z-index:3;inset:0;display:none;flex-direction:column;align-items:center;padding-top:calc(env(safe-area-inset-top) + 14px)}
 .screen.show{display:flex}
 .banner{position:relative;width:min(72%,330px);margin-top:30px;flex:none}
+#start .banner{margin-top:6px}
 .banner svg{width:100%;display:block}
 .banner h1,.banner h2{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;font:900 clamp(24px,7.4vw,36px)/1 var(--serif);color:var(--red);letter-spacing:.08em;padding:0 0 0 .08em;text-align:center}
 .tag{margin:8px 0 0;font:800 15px/1.4 var(--sans);color:var(--goldL);letter-spacing:.12em;flex:none}
@@ -70,7 +76,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1}
 .sheet h3::before,.sheet h3::after{content:"";flex:1;height:2px;border-radius:2px;background:#f3d391}
 .board{display:flex;flex-direction:column;gap:6px}
 .grp{display:flex;align-items:center;gap:8px;padding:8px;border-radius:16px;background:#fff}
-.play{flex:none;margin-left:auto;padding:0 22px;height:54px;font-size:20px;color:var(--redX);box-shadow:0 6px 0 var(--goldD),0 10px 24px rgba(90,10,5,.35);border-radius:999px;letter-spacing:.1em;animation:pulse 1.6s ease-in-out infinite}
+.play{flex:none;width:min(100%,300px);height:58px;font-size:22px;color:var(--redX);box-shadow:0 6px 0 var(--goldD),0 10px 24px rgba(90,10,5,.35);border-radius:999px;letter-spacing:.1em;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.04)}}
 .note{margin:0;font:600 13px/1.4 var(--sans);color:var(--goldL);text-align:center}
 .note.dark{color:#a0624f;margin:12px 0}
@@ -85,7 +91,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1}
 .it b{font:800 12px/1.2 var(--sans);color:var(--ink);white-space:nowrap}
 .it span{font:900 13px/1.25 var(--sans);padding:2px 9px;border-radius:99px;background:#e2392b;color:#fff}
 .minus .it span{background:#1f9a52}
-.go{display:flex;gap:10px;margin-top:14px}
+.go{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:12px}
+.go input{width:100%;flex:none}
 input{flex:1;font:700 16px var(--sans);padding:0 14px;height:54px;border:2px solid #f0d49a;border-radius:18px;color:var(--ink);background:#fff;text-align:center}
 input:focus{outline:3px solid var(--gold);outline-offset:1px}
 button{font:900 19px/1 var(--sans);color:var(--redX);background:var(--gold);border:none;border-radius:18px;height:54px;padding:0 22px;box-shadow:0 5px 0 var(--goldD);cursor:pointer;white-space:nowrap;letter-spacing:.05em}
@@ -96,8 +103,8 @@ button.red{background:var(--red);color:#fff;box-shadow:0 5px 0 var(--redD)}
 button.red:active{box-shadow:0 2px 0 var(--redD)}
 .link{background:none;box-shadow:none;height:44px;color:var(--red);font-size:15px;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
 .sub{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:13px;color:#a0624f}
-#hello{flex:1;min-width:0;display:none;align-items:center;gap:10px;font:800 17px var(--sans);overflow:hidden;white-space:nowrap}
-#hello img{width:40px;height:40px;border-radius:50%}
+#hello{flex:none;display:none;align-items:center;gap:8px;max-width:70%;margin-top:4px;padding:4px 14px 4px 4px;border-radius:99px;background:rgba(90,10,5,.35);color:#fff;font:800 15px/1 var(--sans);overflow:hidden;white-space:nowrap}
+#hello img{width:30px;height:30px;border-radius:50%;border:2px solid var(--gold)}
 .medal{position:relative;width:min(64vw,260px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:auto 0}
 .medal svg{position:absolute;inset:0;width:100%;height:100%}
 .medal .burst{position:absolute;left:50%;top:50%;width:190%;aspect-ratio:1;margin:-95% 0 0 -95%;border-radius:50%;
@@ -133,8 +140,10 @@ li .sc{font:900 16px var(--sans);color:var(--red)}
     <div id="bar"><i id="barI"></i></div>
   </div>
   <div id="countdown"></div>
+  <div id="cdHint"><b>手指按住福袋左右拖曳</b><div class="cdTrack"><span>◀</span><img id="cdHand" alt=""><span>▶</span></div></div>
 
   <section class="screen show" id="start">
+    <div id="hello"><img id="helloPic" alt=""><span id="helloName"></span></div>
     <div class="banner"><svg viewBox="0 0 360 96" class="scroll"></svg><h1>聚寶盆接元寶</h1></div>
     <p class="tag">30 秒・接越多・財越多</p>
     <div class="hero demo" id="hero"><div class="glow"></div>
@@ -149,7 +158,6 @@ li .sc{font:900 16px var(--sans);color:var(--red)}
       </div>
       <div class="go">
         <input id="name" maxlength="12" placeholder="輸入名字上排行榜" aria-label="名字">
-        <div id="hello"><img id="helloPic" alt=""><span id="helloName"></span></div>
         <button class="play" id="startBtn">開始遊戲</button>
       </div>
       <div class="sub"><span id="closeNote">每人不限次數，排行榜取最高分</span><button class="link" id="boardBtn">排行榜</button></div>
@@ -331,7 +339,7 @@ const ready=Promise.all([...ITEMS.map(i=>load(i.k,SVG[i.k]).then(tick)),load("po
 const $=id=>document.getElementById(id);
 document.documentElement.style.setProperty("--noise",`url("${url(SVG.noise)}")`);
 $("boardPot").src=url(SVG.hero);
-$("demoBag").src=url(SVG.pot());$("loadCoin").src=url(SVG.ingot);
+$("demoBag").src=url(SVG.pot());$("cdHand").src=url(SVG.hand);$("loadCoin").src=url(SVG.ingot);
 ["ingot","envelope","etf"].forEach((k,i)=>$("drop"+(i+1)).src=url(SVG[k]));
 $("lanL").src=$("lanR").src=url(SVG.lantern);$("hudIngot").src=url(SVG.ingot);
 for(const el of document.querySelectorAll(".scroll"))el.innerHTML=scrollSvg;
@@ -411,8 +419,9 @@ async function begin(){
   if(!player.line){const n=$("name").value.trim();if(!n){show("start");$("name").focus();$("name").style.borderColor=P.red;return;}player.name=n;ls.set("jbp_name",n);}
   await ready;show(null);items=[];pops=[];score=0;potX=potTarget=W/2;state="ready";tLeft=CONFIG.DURATION;
   $("hud").style.display="flex";$("score").textContent=0;$("time").textContent=CONFIG.DURATION;$("barI").style.transform="scaleX(1)";$("bar").classList.remove("hot");
-  let n=3;const cd=$("countdown");cd.style.display="flex";cd.textContent=n;
-  const iv=setInterval(()=>{n--;if(n>0)cd.textContent=n;else{clearInterval(iv);cd.style.display="none";state="play";spawnAcc=1;}},700);
+  let n=3;const cd=$("countdown"),hint=$("cdHint");cd.style.display="flex";cd.textContent=n;
+  hint.style.setProperty("--potb",(H-potY()-potW()*.25)+"px");hint.style.display="flex";
+  const iv=setInterval(()=>{n--;if(n>0)cd.textContent=n;else{clearInterval(iv);cd.style.display="none";hint.style.display="none";state="play";spawnAcc=1;}},800);
 }
 async function end(){
   state="over";$("hud").style.display="none";items=[];
