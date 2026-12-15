@@ -45,20 +45,41 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1}
 .hero .glow{position:absolute;width:min(78vw,340px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,220,120,.55),rgba(255,200,90,.18) 45%,transparent 70%)}
 .hero img.pot{position:relative;height:min(92%,290px);max-width:84%;object-fit:contain;animation:bob 2.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-7px)}}
+.hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+.hint .track{position:relative;width:150px;height:56px}
+.hint .track::before{content:"";position:absolute;left:14px;right:14px;top:16px;border-top:3px dashed rgba(255,240,200,.75)}
+.hint .ar{position:absolute;top:6px;font:900 18px/1 var(--sans);color:var(--goldL)}
+.hint .ar.l{left:0}.hint .ar.r{right:0}
+.hint img{position:absolute;left:50%;top:6px;width:44px;margin-left:-22px;animation:swipe 1.8s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(90,10,5,.35))}
+@keyframes swipe{0%,100%{transform:translateX(-46px) rotate(-8deg)}50%{transform:translateX(46px) rotate(8deg)}}
+.hint b{font:800 14px/1 var(--sans);color:#fff;background:rgba(90,10,5,.35);padding:5px 12px;border-radius:99px;letter-spacing:.08em}
 .hero .fx{position:absolute;animation:tw 2s ease-in-out infinite}
 @keyframes tw{50%{transform:scale(.55) rotate(20deg);opacity:.5}}
 .sheet{flex:none;width:100%;background:var(--cream);color:var(--ink);border-radius:30px 30px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);box-shadow:0 -7px 0 var(--gold)}
 .sheet h3{margin:0 0 12px;font:900 15px/1 var(--sans);color:var(--red);display:flex;align-items:center;gap:10px;letter-spacing:.05em}
 .sheet h3::before,.sheet h3::after{content:"";flex:1;height:2px;border-radius:2px;background:#f3d391}
-.items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.it{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 8px;border-radius:18px;background:#fff}
-.it img{width:56px;height:56px;object-fit:contain}
-.it b{font:800 13px/1.2 var(--sans);color:var(--ink)}
-.it span{font:900 13px/1.25 var(--sans);padding:1px 9px;border-radius:99px;background:var(--gold);color:var(--redX)}
-.it.bad{background:#f6ece1}
-.it.bad span{background:#8a5a36;color:#fff}
-.it.x span{background:var(--red);color:#fff}
-.it.x.bad span{background:#2c9a55}
+.grp{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border-radius:18px;background:#fff}
+.home{flex:none;width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 28px calc(env(safe-area-inset-bottom) + 22px)}
+.who{display:flex;justify-content:center;width:100%;max-width:320px}
+.who input{height:50px}
+#hello{justify-content:center;color:#fff;background:rgba(90,10,5,.3);border-radius:99px;padding:6px 18px 6px 6px;flex:none}
+.play{width:100%;max-width:320px;height:68px;font-size:26px;color:var(--redX);box-shadow:0 6px 0 var(--goldD),0 10px 24px rgba(90,10,5,.35);border-radius:999px;letter-spacing:.15em;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.minor{display:flex;gap:12px}
+.chip{height:44px;font-size:16px;padding:0 20px;border-radius:999px;background:var(--cream);color:var(--red);box-shadow:0 4px 0 var(--goldD)}
+.note{margin:0;font:600 13px/1.4 var(--sans);color:var(--goldL);text-align:center}
+.note.dark{color:#a0624f;margin:12px 0}
+.grp+.grp{margin-top:8px}
+.grp.minus{background:#f6ece1}
+.grp>i{font:900 14px/1 var(--sans);letter-spacing:.1em;padding:6px 12px;border-radius:99px;font-style:normal;background:var(--gold);color:var(--redX)}
+.grp.minus>i{background:#8a5a36;color:#fff}
+.items{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.grp.minus .items{grid-template-columns:repeat(3,minmax(0,1fr))}
+.it{display:flex;flex-direction:column;align-items:center;gap:2px}
+.it img{width:52px;height:52px;object-fit:contain}
+.it b{font:800 13px/1.2 var(--sans);color:var(--ink);white-space:nowrap}
+.it span{font:900 13px/1.25 var(--sans);padding:2px 9px;border-radius:99px;background:#e2392b;color:#fff}
+.minus .it span{background:#1f9a52}
 .go{display:flex;gap:10px;margin-top:14px}
 input{flex:1;font:700 16px var(--sans);padding:0 14px;height:54px;border:2px solid #f0d49a;border-radius:18px;color:var(--ink);background:#fff;text-align:center}
 input:focus{outline:3px solid var(--gold);outline-offset:1px}
@@ -70,7 +91,7 @@ button.red{background:var(--red);color:#fff;box-shadow:0 5px 0 var(--redD)}
 button.red:active{box-shadow:0 2px 0 var(--redD)}
 .link{background:none;box-shadow:none;height:44px;color:var(--red);font-size:15px;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
 .sub{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:13px;color:#a0624f}
-#hello{flex:1;display:none;align-items:center;gap:10px;font:800 17px var(--sans)}
+#hello{display:none;align-items:center;gap:10px;font:800 17px var(--sans)}
 #hello img{width:40px;height:40px;border-radius:50%}
 .medal{position:relative;width:min(64vw,260px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:auto 0}
 .medal svg{position:absolute;inset:0;width:100%;height:100%}
@@ -111,16 +132,25 @@ li .sc{font:900 16px var(--sans);color:var(--red)}
   <section class="screen show" id="start">
     <div class="banner"><svg viewBox="0 0 360 96" class="scroll"></svg><h1>聚寶盆接元寶</h1></div>
     <p class="tag">30 秒・接越多・財越多</p>
-    <div class="hero" id="hero"><div class="glow"></div><img class="pot" id="heroPot" alt="兩個疊起來的元寶和一個紅包"></div>
+    <div class="hero" id="hero"><div class="glow"></div><img class="pot" id="heroPot" alt="兩個疊起來的元寶和一個紅包">
+      <div class="hint"><div class="track"><span class="ar l">◀</span><span class="ar r">▶</span><img id="hand" alt=""></div><b>手指左右拖曳福袋</b></div></div>
+    <div class="home">
+      <div class="who"><input id="name" maxlength="12" placeholder="輸入名字上排行榜" aria-label="名字">
+        <div id="hello"><img id="helloPic" alt=""><span id="helloName"></span></div></div>
+      <button class="play" id="startBtn">開始遊戲</button>
+      <div class="minor"><button class="chip" id="rulesBtn">計分標準</button><button class="chip" id="boardBtn">排行榜</button></div>
+      <p class="note" id="closeNote">每人不限次數，排行榜取最高分</p>
+    </div>
+  </section>
+
+  <section class="screen" id="rules">
+    <div class="banner"><svg viewBox="0 0 360 96" class="scroll"></svg><h2>計分標準</h2></div>
+    <div class="hero" style="min-height:0"><div class="glow"></div><img class="pot" id="rulesPot" alt=""></div>
     <div class="sheet">
-      <h3>左右拖曳福袋來接</h3>
-      <div class="items" id="items"></div>
-      <div class="go">
-        <input id="name" maxlength="12" placeholder="輸入名字上排行榜" aria-label="名字">
-        <div id="hello"><img id="helloPic" alt=""><span id="helloName"></span></div>
-        <button class="red" id="startBtn">開始遊戲</button>
-      </div>
-      <div class="sub"><span id="closeNote">每人不限次數，排行榜取最高分</span><button class="link" id="boardBtn">排行榜</button></div>
+      <div class="grp plus"><i>加分</i><div class="items" id="itemsPlus"></div></div>
+      <div class="grp minus"><i>扣分</i><div class="items" id="itemsMinus"></div></div>
+      <p class="note dark">30 秒內左右拖曳福袋接住掉下來的東西，分數最低到 0。</p>
+      <div class="btns"><button class="red" id="rulesBack">知道了</button></div>
     </div>
   </section>
 
@@ -252,6 +282,10 @@ pot:()=>sv("0 0 220 190",`
   <circle cx="150" cy="86" r="8" fill="${P.goldD}"/><circle cx="148" cy="84" r="3" fill="${P.goldL}"/>
   <g transform="translate(110 136) rotate(45)"><rect x="-25" y="-25" width="50" height="50" rx="6" fill="${P.gold}"/><rect x="-20" y="-20" width="40" height="40" rx="4" fill="none" stroke="${P.redD}" stroke-width="2"/></g>
   <text x="110" y="148" font-size="32" font-weight="900" text-anchor="middle" fill="${P.redD}" font-family="serif">福</text>`),
+hand:sv("0 0 64 80",`<g stroke="#5a160e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M24 40 V12 Q24 5 30 5 Q36 5 36 12 V34 Q37 29 42 29 Q47 29 47 35 V38 Q48 33 53 33 Q58 33 58 39 V54 Q58 72 42 76 H32 Q22 76 16 66 L6 50 Q3 45 7 42 Q11 39 15 43 L24 52Z" fill="#fff6e3"/>
+  <path d="M36 34 V44 M47 38 V46" fill="none"/></g>
+  <path d="M28 10 Q30 8 32 9" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>`),
 lantern:sv("0 0 60 130",`<line x1="30" y1="0" x2="30" y2="22" stroke="${P.gold}" stroke-width="2.4"/>
   <rect x="19" y="18" width="22" height="9" rx="3" fill="${P.gold}"/>
   <ellipse cx="30" cy="56" rx="28" ry="30" fill="${P.red}"/>
@@ -285,7 +319,7 @@ const load=(k,s)=>new Promise(ok=>{const im=new Image();im.onload=im.onerror=()=
 const ready=Promise.all([...ITEMS.map(i=>load(i.k,SVG[i.k])),load("pot",SVG.pot())]);
 const $=id=>document.getElementById(id);
 document.documentElement.style.setProperty("--noise",`url("${url(SVG.noise)}")`);
-$("heroPot").src=$("boardPot").src=url(SVG.hero);
+$("heroPot").src=$("boardPot").src=$("rulesPot").src=url(SVG.hero);
 $("lanL").src=$("lanR").src=url(SVG.lantern);$("hudIngot").src=url(SVG.ingot);
 for(const el of document.querySelectorAll(".scroll"))el.innerHTML=scrollSvg;
 $("medalSvg").innerHTML=medalSvg;
@@ -396,11 +430,15 @@ async function loadBoard(){
 }
 
 /* ===== 初始化 ===== */
-$("items").innerHTML=ITEMS.map(it=>`<div class="it${it.pts<0?" bad":""}${it.mul||it.k==="bear"?" x":""}"><img src="${url(SVG[it.k])}" alt=""><b>${it.name}</b><span>${it.mul?"×2":(it.pts>0?"+":"")+it.pts}</span></div>`).join("");
+const itemHtml=it=>`<div class="it"><img src="${url(SVG[it.k])}" alt=""><b>${it.name}</b><span>${it.mul?"×2":(it.pts>0?"+":"")+it.pts}</span></div>`;
+$("itemsPlus").innerHTML=ITEMS.filter(it=>it.mul||it.pts>0).map(itemHtml).join("");
+$("itemsMinus").innerHTML=ITEMS.filter(it=>it.pts<0).map(itemHtml).join("");
+$("hand").src=url(SVG.hand);
 $("name").value=player.name;
 if(CONFIG.END_AT)$("closeNote").textContent=closed()?"排行榜已截止，仍可試玩":`排行榜截止 ${new Date(CONFIG.END_AT).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}`;
 $("startBtn").onclick=$("againBtn").onclick=begin;
 $("boardBtn").onclick=$("boardBtn2").onclick=loadBoard;
+$("rulesBtn").onclick=()=>show("rules");$("rulesBack").onclick=()=>show("start");
 (async()=>{if(!CONFIG.LIFF_ID)return;
   const fallback=()=>{$("name").style.display="";$("hello").style.display="none";$("startBtn").disabled=false;};
   $("name").style.display="none";$("hello").style.display="flex";$("helloPic").style.visibility="hidden";$("helloName").textContent="讀取 LINE 資料中…";$("startBtn").disabled=true;
