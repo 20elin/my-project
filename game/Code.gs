@@ -4,10 +4,10 @@
 // 把得到的網址貼到遊戲 index.html 的 CONFIG.API_URL。
 
 const SHEET = '排行榜';
-const MAX_SCORE = 5000; // 擋掉不合理的高分
+const MAX_SCORE = 20000; // 擋掉不合理的高分
 
 function sheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.openById('1L3gyhDF94lg4htdRa81TpB-tYfWgPNBS4uwzZGUtnuE');
   let sh = ss.getSheetByName(SHEET);
   if (!sh) {
     sh = ss.insertSheet(SHEET);
