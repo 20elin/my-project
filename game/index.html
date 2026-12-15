@@ -399,13 +399,11 @@ function frame(ts){
   }
   requestAnimationFrame(frame);
 }
-// 福袋的實際形狀（圖片座標 220x190）：袋口＋金幣堆是矩形，袋身是橢圓；物件邊緣碰到就算接到
+// 只有從上方掉進袋口才算：物件下緣碰到袋口的金幣堆，且中心還在袋口上方、水平位置在袋口範圍內；側邊擦到不算
 function hitBag(it,pw,py){
   const ph=pw*190/220,top=py-pw*.2-ph*.3,k=220/pw;
   const cx=(it.x-potX)*k+110,cy=(it.y-top)*(190/ph),rr=it.r*.8*k;
-  const nx=Math.max(46,Math.min(174,cx)),ny=Math.max(18,Math.min(86,cy));
-  if((cx-nx)**2+(cy-ny)**2<rr*rr)return true;
-  return ((cx-110)/(88+rr))**2+((cy-133)/(50+rr))**2<1;
+  return cx>46&&cx<174&&cy+rr>22&&cy<70;
 }
 function catchIt(it,pw,py){
   let txt,col,big=false;
