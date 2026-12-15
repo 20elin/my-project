@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>聚寶盆接元寶</title>
+<meta name="claude:search" content="一款手機小遊戲：拖曳紅色福袋，在 40 秒內接住掉落的元寶、紅包、0050 金幣與台積電限定金幣得分，避開土和草。加倍券讓分數 ×2，減少券扣 100 分。紅金橘配色的圓潤可愛扁平插畫，有燈籠、卷軸標題與彩帶，類似接東西的街機小遊戲。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E8%81%9A%E5%AF%B6%E7%9B%86%E6%8E%A5%E5%85%83%E6%99%82%E9%96%93%E5%88%B0%E6%8E%92%E8%A1%8C%E6%A6%9C0123456789" rel="stylesheet">
+<style>
+:root{--red:#e8432e;--redD:#a8261a;--redX:#7d1710;--gold:#f8c64a;--goldL:#ffe08a;--goldD:#e9a72c;--cream:#fff6e3;--ink:#5a160e;
+  --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;--sans:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--redX);overflow:hidden;font:16px/1.5 var(--sans);color:var(--cream);touch-action:none;-webkit-user-select:none;user-select:none}
+#wrap{position:fixed;inset:0;display:flex;justify-content:center;background:#5e110b}
+#game{position:relative;width:100%;max-width:480px;height:100%;overflow:hidden;
+  background:radial-gradient(120% 60% at 50% 25%,#f4593b 0%,#d93a26 45%,#a92417 100%)}
+#game::before{content:"";position:absolute;inset:0;pointer-events:none;background:var(--noise) repeat;background-size:220px;opacity:.16;mix-blend-mode:overlay}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1}
+.deco{position:absolute;z-index:2;pointer-events:none}
+.lantern{top:-8px;width:48px;transform-origin:50% 0}
+.lantern.l{left:6px;animation:sway 3.2s ease-in-out infinite}
+.lantern.r{right:6px;animation:sway 3.6s ease-in-out infinite reverse}
+@keyframes sway{50%{transform:rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+/* HUD */
+#hud{position:absolute;z-index:3;top:0;left:0;right:0;display:none;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 14px) 76px 0;pointer-events:none}
+#hud .row{display:flex;justify-content:space-between;align-items:center}
+.pill{display:flex;align-items:center;gap:4px;background:var(--cream);color:var(--ink);border-radius:999px;padding:2px 14px 2px 4px;font:900 21px/1.35 var(--sans);box-shadow:0 4px 0 var(--goldD)}
+.pill img{width:32px;height:32px}
+.pill.t{padding-left:14px}
+#bar{height:10px;border-radius:99px;background:rgba(90,10,5,.4);overflow:hidden}
+#bar i{display:block;height:100%;background:var(--gold);transform-origin:left;border-radius:99px}
+#bar.hot i{background:#ffa53c}
+#countdown{position:absolute;z-index:4;inset:0;display:none;align-items:center;justify-content:center;font:900 130px/1 var(--serif);color:var(--gold);text-shadow:0 7px 0 var(--redD);pointer-events:none}
+/* screens */
+.screen{position:absolute;z-index:3;inset:0;display:none;flex-direction:column;align-items:center;padding-top:calc(env(safe-area-inset-top) + 14px)}
+.screen.show{display:flex}
+.banner{position:relative;width:min(72%,330px);margin-top:30px;flex:none}
+.banner svg{width:100%;display:block}
+.banner h1,.banner h2{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;font:900 clamp(24px,7.4vw,36px)/1 var(--serif);color:var(--red);letter-spacing:.08em;padding:0 0 0 .08em;text-align:center}
+.tag{margin:8px 0 0;font:800 15px/1.4 var(--sans);color:var(--goldL);letter-spacing:.12em;flex:none}
+.hero{position:relative;flex:1 1 auto;width:100%;display:flex;align-items:center;justify-content:center;min-height:120px}
+.hero .glow{position:absolute;width:min(78vw,340px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,220,120,.55),rgba(255,200,90,.18) 45%,transparent 70%)}
+.hero img.pot{position:relative;height:min(92%,290px);max-width:84%;object-fit:contain;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.hero .fx{position:absolute;animation:tw 2s ease-in-out infinite}
+@keyframes tw{50%{transform:scale(.55) rotate(20deg);opacity:.5}}
+.sheet{flex:none;width:100%;background:var(--cream);color:var(--ink);border-radius:30px 30px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);box-shadow:0 -7px 0 var(--gold)}
+.sheet h3{margin:0 0 12px;font:900 15px/1 var(--sans);color:var(--red);display:flex;align-items:center;gap:10px;letter-spacing:.05em}
+.sheet h3::before,.sheet h3::after{content:"";flex:1;height:2px;border-radius:2px;background:#f3d391}
+.items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.it{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 8px;border-radius:18px;background:#fff}
+.it img{width:56px;height:56px;object-fit:contain}
+.it b{font:800 13px/1.2 var(--sans);color:var(--ink)}
+.it span{font:900 13px/1.25 var(--sans);padding:1px 9px;border-radius:99px;background:var(--gold);color:var(--redX)}
+.it.bad{background:#f6ece1}
+.it.bad span{background:#8a5a36;color:#fff}
+.it.x span{background:var(--red);color:#fff}
+.it.x.bad span{background:#2c9a55}
+.go{display:flex;gap:10px;margin-top:14px}
+input{flex:1;font:700 16px var(--sans);padding:0 14px;height:54px;border:2px solid #f0d49a;border-radius:18px;color:var(--ink);background:#fff;text-align:center}
+input:focus{outline:3px solid var(--gold);outline-offset:1px}
+button{font:900 19px/1 var(--sans);color:var(--redX);background:var(--gold);border:none;border-radius:18px;height:54px;padding:0 22px;box-shadow:0 5px 0 var(--goldD);cursor:pointer;white-space:nowrap;letter-spacing:.05em}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--goldD)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button.red{background:var(--red);color:#fff;box-shadow:0 5px 0 var(--redD)}
+button.red:active{box-shadow:0 2px 0 var(--redD)}
+.link{background:none;box-shadow:none;height:44px;color:var(--red);font-size:15px;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
+.sub{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:13px;color:#a0624f}
+#hello{flex:1;display:none;align-items:center;gap:10px;font:800 17px var(--sans)}
+#hello img{width:40px;height:40px;border-radius:50%}
+.medal{position:relative;width:min(64vw,260px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:auto 0}
+.medal svg{position:absolute;inset:0;width:100%;height:100%}
+.medal .burst{position:absolute;left:50%;top:50%;width:190%;aspect-ratio:1;margin:-95% 0 0 -95%;border-radius:50%;
+  background:repeating-conic-gradient(rgba(255,226,140,.55) 0 9deg,rgba(255,226,140,0) 9deg 22.5deg);
+  -webkit-mask:radial-gradient(circle,#000 18%,rgba(0,0,0,.6) 38%,transparent 68%);mask:radial-gradient(circle,#000 18%,rgba(0,0,0,.6) 38%,transparent 68%);animation:spin 14s linear infinite}
+.medal .halo{position:absolute;left:50%;top:50%;width:130%;aspect-ratio:1;margin:-65% 0 0 -65%;border-radius:50%;background:radial-gradient(circle,rgba(255,232,150,.7),rgba(255,210,110,0) 65%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.medal small{position:relative;font:800 14px var(--sans);color:var(--redD);letter-spacing:.2em;margin-top:6px}
+.medal b{position:relative;font:900 clamp(54px,17vw,78px)/1.05 var(--serif);color:var(--red)}
+#bestLine{font:900 17px var(--sans);color:var(--red);text-align:center;margin:0 0 2px}
+#rankLine{font:700 14px var(--sans);color:#a0624f;text-align:center;margin:0 0 10px;min-height:20px}
+.btns{display:flex;gap:10px}.btns button{flex:1}
+ol{list-style:none;padding:0;margin:0;flex:1;overflow:auto}
+li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;font-size:15px}
+li:nth-child(odd){background:#fff}
+li.me{background:var(--goldL);font-weight:800}
+li .rk{width:30px;height:30px;flex:none;display:grid;place-items:center;font:900 15px var(--sans);color:var(--red)}
+li .rk.m{border-radius:50%;color:#fff}
+li:nth-child(1) .rk.m{background:#f2b51f}li:nth-child(2) .rk.m{background:#a9abb8}li:nth-child(3) .rk.m{background:#d08240}
+li img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .sc{font:900 16px var(--sans);color:var(--red)}
+.muted{color:#a0624f;font-size:14px;justify-content:center}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="game">
+  <canvas id="c"></canvas>
+  <img class="deco lantern l" id="lanL" alt="">
+  <img class="deco lantern r" id="lanR" alt="">
+  <div id="hud">
+    <div class="row"><span class="pill"><img id="hudIngot" alt=""><span id="score">0</span></span><span class="pill t"><span id="time">40</span>&nbsp;秒</span></div>
+    <div id="bar"><i id="barI"></i></div>
+  </div>
+  <div id="countdown"></div>
+
+  <section class="screen show" id="start">
+    <div class="banner"><svg viewBox="0 0 360 96" class="scroll"></svg><h1>聚寶盆接元寶</h1></div>
+    <p class="tag">40 秒・接越多・財越多</p>
+    <div class="hero" id="hero"><div class="glow"></div><img class="pot" id="heroPot" alt="兩個疊起來的元寶和一個紅包"></div>
+    <div class="sheet">
+      <h3>左右拖曳福袋來接</h3>
+      <div class="items" id="items"></div>
+      <div class="go">
+        <input id="name" maxlength="12" placeholder="輸入名字上排行榜" aria-label="名字">
+        <div id="hello"><img id="helloPic" alt=""><span id="helloName"></span></div>
+        <button class="red" id="startBtn">開始遊戲</button>
+      </div>
+      <div class="sub"><span id="closeNote">每人不限次數，排行榜取最高分</span><button class="link" id="boardBtn">排行榜</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="result">
+    <div class="banner"><svg viewBox="0 0 360 96" class="scroll"></svg><h2>時間到</h2></div>
+    <div class="medal"><div class="burst"></div><div class="halo"></div><svg viewBox="0 0 200 200" id="medalSvg"></svg><small>本次成績</small><b id="final">0</b></div>
+    <div class="sheet">
+      <p id="bestLine"></p>
+      <p id="rankLine"></p>
+      <div class="btns"><button class="red" id="againBtn">再玩一次</button><button id="boardBtn2">排行榜</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="board">
+    <div class="banner"><svg viewBox="0 0 360 96" class="scroll"></svg><h2>排行榜</h2></div>
+    <div class="hero" style="flex:0 0 22vh;min-height:0"><div class="glow"></div><img class="pot" id="boardPot" alt=""></div>
+    <div class="sheet" style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <ol id="list"><li class="muted">載入中…</li></ol>
+      <div class="btns" style="margin-top:12px"><button id="backBtn">返回</button></div>
+    </div>
+  </section>
+</div></div>
+
+<script>
+{
+/* ===== 設定 ===== */
+const CONFIG = {
+  LIFF_ID: "",      // 填入 LIFF ID 後自動用 LINE 名字與大頭貼
+  API_URL: "",      // Google Apps Script 網址（排行榜）
+  END_AT: "",       // 截止時間，例如 "2027-01-20T18:00:00+08:00"
+  DURATION: 40,
+  TOP_N: 30,
+};
+const ITEMS = [
+  {k:"ingot",    name:"元寶",   pts:10, w:44,  spd:1.00, r:34},
+  {k:"envelope", name:"紅包",   pts:5,  w:30,  spd:1.05, r:32},
+  {k:"etf",      name:"0050",   pts:20, w:6,   spd:1.25, r:30},
+  {k:"tsmc",     name:"台積電", pts:50, w:1.6, spd:1.45, r:34},
+  {k:"bull",     name:"加倍",   mul:2,  w:1.8, spd:1.3,  r:36},
+  {k:"bear",     name:"減少",   pts:-100, w:2.2, spd:1.3,  r:36},
+  {k:"dirt",     name:"土",     pts:-5, w:12,  spd:1.0,  r:30},
+  {k:"grass",    name:"草",     pts:-5, w:12,  spd:.95,  r:30},
+];
+
+/* ===== 插圖：圓潤扁平風 ===== */
+const P={red:"#e8432e",redD:"#c53424",gold:"#f8c64a",goldD:"#e9a72c",goldL:"#ffe08a",hi:"#fff6d2",orange:"#f39a2b",cream:"#fff6e3"};
+const SANS=`-apple-system,'PingFang TC','Noto Sans TC',sans-serif`;
+const sv=(vb,body)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${body}</svg>`;
+const diamond=(x,y,s,c=P.red,c2=P.gold)=>`<g transform="translate(${x} ${y}) rotate(45)"><rect x="${-s}" y="${-s}" width="${s*2}" height="${s*2}" rx="${s*.25}" fill="${c}"/><rect x="${-s*.4}" y="${-s*.4}" width="${s*.8}" height="${s*.8}" fill="${c2}"/></g>`;
+const swirl=(x,y,s,c,flip=1)=>`<path transform="translate(${x} ${y}) scale(${s*flip} ${s})" d="M-10 4 Q-12 -6 -2 -6 Q6 -6 5 1 Q4 6 -1 5 Q-4 4 -3 1 M5 1 Q8 -6 14 -2" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`;
+const ingot=(dx=0,dy=0,s=1,mark=true)=>`<g transform="translate(${dx} ${dy}) scale(${s})">
+  <path d="M3 34 Q3 26 12 28 Q50 36 88 28 Q97 26 97 34 Q95 76 50 82 Q5 76 3 34Z" fill="${P.gold}"/>
+  <path d="M10 30 Q50 40 90 30 Q88 38 50 44 Q12 38 10 30Z" fill="${P.goldD}"/>
+  <path d="M26 38 Q26 10 50 10 Q74 10 74 38 Q62 43 50 43 Q38 43 26 38Z" fill="#ffd458"/>
+  <path d="M35 24 Q38 16 47 15" stroke="${P.hi}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M12 46 Q16 62 28 70" stroke="${P.hi}" stroke-width="4.5" fill="none" stroke-linecap="round" opacity=".9"/>
+  ${mark?diamond(50,61,6):""}</g>`;
+const coin=(cx,cy,r,label="")=>`<g><circle cx="${cx}" cy="${cy+r*.14}" r="${r}" fill="${P.goldD}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${P.gold}"/>
+  <circle cx="${cx}" cy="${cy}" r="${r*.72}" fill="none" stroke="${P.goldD}" stroke-width="${r*.1}"/>
+  ${label?`<text x="${cx}" y="${cy+r*.28}" font-size="${r*.85}" font-weight="900" text-anchor="middle" fill="${P.redD}" font-family="serif">${label}</text>`
+         :`<rect x="${cx-r*.22}" y="${cy-r*.22}" width="${r*.44}" height="${r*.44}" rx="${r*.06}" fill="${P.goldD}"/>`}
+  <path d="M${cx-r*.62} ${cy-r*.3} A${r*.72} ${r*.72} 0 0 1 ${cx-r*.1} ${cy-r*.72}" stroke="${P.hi}" stroke-width="${r*.14}" fill="none" stroke-linecap="round"/></g>`;
+const env=(x,y,rot,s=1)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">
+  <rect x="-30.5" y="-42.5" width="61" height="85" rx="10" fill="${P.goldL}"/>
+  <rect x="-26" y="-38" width="52" height="76" rx="7" fill="${P.red}"/>
+  <path d="M-26 -14 Q0 2 26 -14" stroke="${P.redD}" stroke-width="3" fill="none"/>
+  <path d="M-26 -31 Q-26 -38 -19 -38 H19 Q26 -38 26 -31 V-14 Q0 2 -26 -14Z" fill="${P.redD}" opacity=".35"/>
+  <circle cx="0" cy="-6" r="9" fill="${P.gold}"/>${diamond(0,-6,3.2,P.red,P.red)}
+  <path d="M-19 -30 Q-15 -34 -8 -34" stroke="#ff8a72" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
+const sparkle=(x,y,s,c=P.gold)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10Z" fill="${c}"/>`;
+const confetti=(x,y,r,c)=>`<rect x="${x}" y="${y}" width="5" height="12" rx="2.5" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`;
+const coupon=up=>{const c=up?P.red:"#2c9a55",cl=up?"#ff7a62":"#5cc684";
+ return sv("0 0 100 100",`<g transform="rotate(-8 50 50)">
+  <path d="M12 26 H88 Q97 26 97 35 V44 A6 6 0 0 0 97 56 V65 Q97 74 88 74 H12 Q3 74 3 65 V56 A6 6 0 0 0 3 44 V35 Q3 26 12 26Z" fill="${up?P.redD:"#1d7a41"}" transform="translate(0 4)"/>
+  <path d="M12 26 H88 Q97 26 97 35 V44 A6 6 0 0 0 97 56 V65 Q97 74 88 74 H12 Q3 74 3 65 V56 A6 6 0 0 0 3 44 V35 Q3 26 12 26Z" fill="${P.cream}"/>
+  <path d="M12 26 H31 V74 H12 Q3 74 3 65 V56 A6 6 0 0 0 3 44 V35 Q3 26 12 26Z" fill="${c}"/>
+  <path d="M8 32 Q10 29 15 29" stroke="${cl}" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <line x1="31" y1="30" x2="31" y2="70" stroke="${c}" stroke-width="2.4" stroke-dasharray="3 3"/>
+  <text x="17" y="47" font-size="13" font-weight="900" text-anchor="middle" fill="#fff" font-family="${SANS}">${up?"加":"減"}</text><text x="17" y="63" font-size="13" font-weight="900" text-anchor="middle" fill="#fff" font-family="${SANS}">${up?"倍":"少"}</text>
+  <text x="64" y="58" font-size="${up?30:20}" font-weight="900" text-anchor="middle" fill="${c}" font-family="${SANS}">${up?"×2":"-100"}</text></g>`);};
+const face=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" stroke="#3b2210" stroke-width="2.6" stroke-linecap="round" fill="none">
+  <path d="M-12 -3 L-7 0 L-12 3"/><path d="M12 -3 L7 0 L12 3"/><path d="M-4 8 Q0 5 4 8"/></g>`;
+
+const SVG={
+ingot:sv("0 0 100 100",ingot(0,4)),
+envelope:sv("0 0 100 100",env(50,50,-8,1.02)),
+etf:sv("0 0 100 100",`<circle cx="50" cy="55" r="42" fill="${P.goldD}"/><circle cx="50" cy="50" r="42" fill="${P.gold}"/>
+  <circle cx="50" cy="50" r="33" fill="${P.red}"/>
+  <text x="50" y="42" font-size="11" font-weight="900" text-anchor="middle" fill="${P.goldL}" font-family="${SANS}" letter-spacing="2">ETF</text>
+  <text x="50" y="64" font-size="23" font-weight="900" text-anchor="middle" fill="#fff" font-family="${SANS}">0050</text>
+  <path d="M19 38 A33 33 0 0 1 38 17" stroke="${P.hi}" stroke-width="6" fill="none" stroke-linecap="round"/>`),
+tsmc:sv("0 0 100 100",`${[0,45,90,135].map(a=>`<rect x="46" y="0" width="8" height="100" rx="4" fill="${P.goldL}" transform="rotate(${a} 50 50)"/>`).join("")}
+  <circle cx="50" cy="54" r="35" fill="${P.goldD}"/><circle cx="50" cy="50" r="35" fill="${P.gold}"/>
+  <circle cx="50" cy="50" r="27" fill="#ffd458"/>
+  <text x="50" y="52" font-size="15" font-weight="900" text-anchor="middle" fill="${P.redD}" font-family="${SANS}">台積電</text>
+  <path d="M12 64 H88 L82 72.5 L88 81 H12 L18 72.5Z" fill="${P.red}"/>
+  <text x="50" y="76.5" font-size="10" font-weight="900" text-anchor="middle" fill="${P.goldL}" font-family="${SANS}" letter-spacing="5">限定</text>
+  <path d="M24 38 A27 27 0 0 1 42 23" stroke="${P.hi}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  ${sparkle(86,18,.9,"#fff")}${sparkle(14,84,.6,"#fff")}`),
+bull:coupon(1),bear:coupon(0),
+dirt:sv("0 0 100 100",`<path d="M10 62 Q6 38 26 30 Q36 14 54 20 Q74 14 84 32 Q98 44 90 64 Q86 86 58 86 Q44 92 30 86 Q10 82 10 62Z" fill="#6e4426" transform="translate(0 4)"/>
+  <path d="M10 62 Q6 38 26 30 Q36 14 54 20 Q74 14 84 32 Q98 44 90 64 Q86 86 58 86 Q44 92 30 86 Q10 82 10 62Z" fill="#9a6a41"/>
+  <path d="M22 42 Q30 32 42 32" stroke="#c4935f" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <circle cx="72" cy="72" r="4" fill="#7c5130"/><circle cx="24" cy="70" r="3" fill="#7c5130"/><circle cx="78" cy="42" r="2.6" fill="#7c5130"/>
+  ${face(50,56,1.1)}<ellipse cx="34" cy="64" rx="5" ry="3" fill="#e0866a" opacity=".6"/><ellipse cx="66" cy="64" rx="5" ry="3" fill="#e0866a" opacity=".6"/>`),
+grass:sv("0 0 100 100",`<path d="M30 78 Q20 50 8 32 Q30 44 40 76Z" fill="#4caf50"/>
+  <path d="M38 78 Q34 38 42 8 Q52 42 52 78Z" fill="#6cc24a"/>
+  <path d="M48 78 Q56 44 76 20 Q66 52 62 78Z" fill="#4caf50"/>
+  <path d="M58 78 Q72 52 94 40 Q76 60 72 78Z" fill="#6cc24a"/>
+  <path d="M43 60 Q42 36 44 22" stroke="#b6e88c" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <rect x="14" y="70" width="72" height="24" rx="12" fill="#9a6a41"/>
+  ${face(50,80,.75)}`),
+pot:()=>sv("0 0 220 190",`
+  <ellipse cx="110" cy="184" rx="78" ry="6" fill="#5a160e" opacity=".22"/>
+  <path d="M46 58 Q56 36 74 50 Q90 32 110 47 Q130 32 146 50 Q164 36 174 58 Q164 76 110 78 Q56 76 46 58Z" fill="${P.red}"/>
+  <ellipse cx="110" cy="58" rx="54" ry="11" fill="#7d1710"/>
+  ${coin(84,40,13)}${coin(136,40,13)}${coin(110,30,14)}${coin(70,52,11)}${coin(150,52,11)}${coin(97,50,12)}${coin(123,50,12)}
+  ${sparkle(58,22,.8,"#fff3b8")}${sparkle(166,16,.9,"#fff3b8")}
+  <path d="M46 58 Q60 72 110 74 Q160 72 174 58 Q166 84 110 86 Q54 84 46 58Z" fill="${P.red}"/>
+  <path d="M60 66 Q66 72 76 74" stroke="#ff8a72" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M74 84 Q22 98 22 140 Q24 182 110 182 Q196 182 198 140 Q198 98 146 84Z" fill="${P.red}"/>
+  <path d="M168 96 Q198 112 196 144 Q192 176 130 180 Q176 166 178 136 Q180 112 168 96Z" fill="${P.redD}"/>
+  <path d="M42 116 Q36 132 40 148" stroke="#ff8a72" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <ellipse cx="54" cy="104" rx="6" ry="9" fill="#ffb3a3" transform="rotate(35 54 104)"/>
+  <path d="M68 84 Q110 96 152 84" stroke="${P.gold}" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M150 86 Q164 100 160 118" stroke="${P.gold}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M150 86 Q174 94 176 112" stroke="${P.gold}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <circle cx="160" cy="121" r="5" fill="${P.goldD}"/><circle cx="176" cy="115" r="5" fill="${P.goldD}"/>
+  <circle cx="150" cy="86" r="8" fill="${P.goldD}"/><circle cx="148" cy="84" r="3" fill="${P.goldL}"/>
+  <g transform="translate(110 136) rotate(45)"><rect x="-25" y="-25" width="50" height="50" rx="6" fill="${P.gold}"/><rect x="-20" y="-20" width="40" height="40" rx="4" fill="none" stroke="${P.redD}" stroke-width="2"/></g>
+  <text x="110" y="148" font-size="32" font-weight="900" text-anchor="middle" fill="${P.redD}" font-family="serif">福</text>`),
+lantern:sv("0 0 60 130",`<line x1="30" y1="0" x2="30" y2="22" stroke="${P.gold}" stroke-width="2.4"/>
+  <rect x="19" y="18" width="22" height="9" rx="3" fill="${P.gold}"/>
+  <ellipse cx="30" cy="56" rx="28" ry="30" fill="${P.red}"/>
+  <path d="M30 26 Q12 56 30 86 M30 26 Q48 56 30 86" stroke="${P.redD}" stroke-width="2" fill="none"/>
+  <rect x="17" y="43" width="26" height="26" rx="3" fill="${P.gold}" transform="rotate(45 30 56)"/>
+  <text x="30" y="63" font-size="17" font-weight="900" text-anchor="middle" fill="${P.redD}" font-family="serif">福</text>
+  <path d="M10 44 Q12 36 18 32" stroke="#ff8a72" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <rect x="19" y="84" width="22" height="9" rx="3" fill="${P.gold}"/>
+  <g stroke="${P.gold}" stroke-width="2.4" stroke-linecap="round">${[23,27,31,35].map((x,i)=>`<line x1="${x}" y1="93" x2="${x}" y2="${114+i%2*5}"/>`).join("")}</g>`),
+noise:`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.35"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`,
+hero:sv("-10 -10 240 215",`<ellipse cx="108" cy="192" rx="88" ry="8" fill="#5a160e" opacity=".22"/>
+  ${env(162,74,12,1.45)}
+  ${ingot(36,78,1.45)}
+  ${ingot(58,28,1.0)}
+  ${sparkle(14,40,1.1,"#fff3b8")}${sparkle(210,16,.9,"#fff3b8")}${sparkle(196,150,.7,"#fff")}
+  ${confetti(30,4,-25,P.gold)}${confetti(198,58,30,"#f58fb0")}${confetti(-2,120,15,P.orange)}`),
+clouds:sv("0 0 150 150",`${swirl(30,36,2,"#ffd166")}${swirl(108,108,2,"#ffd166",-1)}<circle cx="112" cy="30" r="5" fill="none" stroke="#ffd166" stroke-width="2.4"/><circle cx="34" cy="114" r="3.5" fill="none" stroke="#ffd166" stroke-width="2.4"/>`),
+};
+const scrollSvg=`<path d="M30 14 H330 V82 H30Z" fill="${P.cream}"/><path d="M30 20 H330 M30 76 H330" stroke="#f3d391" stroke-width="3"/>
+  <rect x="10" y="6" width="24" height="84" rx="8" fill="${P.red}"/><rect x="326" y="6" width="24" height="84" rx="8" fill="${P.red}"/>
+  <rect x="16" y="12" width="5" height="30" rx="2.5" fill="#ff8a72"/><rect x="332" y="12" width="5" height="30" rx="2.5" fill="#ff8a72"/>
+  ${[4,320].map(x=>`<rect x="${x}" y="1" width="36" height="11" rx="5.5" fill="${P.gold}"/><rect x="${x}" y="84" width="36" height="11" rx="5.5" fill="${P.gold}"/>`).join("")}`;
+const medalSvg=`<circle cx="100" cy="108" r="76" fill="${P.goldD}"/><circle cx="100" cy="100" r="76" fill="${P.gold}"/>
+  <circle cx="100" cy="100" r="62" fill="${P.cream}"/>
+  <path d="M52 76 A56 56 0 0 1 84 46" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>
+  ${sparkle(170,30,1.4,"#fff")}${sparkle(28,168,1,"#fff")}`;
+
+const url=s=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+const IMG={};
+const load=(k,s)=>new Promise(ok=>{const im=new Image();im.onload=im.onerror=()=>ok();im.src=url(s);IMG[k]=im;});
+const ready=Promise.all([...ITEMS.map(i=>load(i.k,SVG[i.k])),load("pot",SVG.pot())]);
+const $=id=>document.getElementById(id);
+document.documentElement.style.setProperty("--noise",`url("${url(SVG.noise)}")`);
+$("heroPot").src=$("boardPot").src=url(SVG.hero);
+$("lanL").src=$("lanR").src=url(SVG.lantern);$("hudIngot").src=url(SVG.ingot);
+for(const el of document.querySelectorAll(".scroll"))el.innerHTML=scrollSvg;
+$("medalSvg").innerHTML=medalSvg;
+[[10,20,0,18],[86,16,.7,22],[16,74,1.2,14],[88,70,.4,16]].forEach(([x,y,d,s])=>{const im=document.createElement("img");im.className="fx";im.alt="";
+  im.src=url(sv("-10 -10 20 20",sparkle(0,0,1,"#fff3b8")));im.style.cssText=`left:${x}%;top:${y}%;width:${s}px;animation-delay:${d}s`;$("hero").appendChild(im);});
+
+/* ===== 遊戲 ===== */
+const cv=$("c"),g=cv.getContext("2d");
+let W=0,H=0;
+function resize(){const b=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=b.width;H=b.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);}
+addEventListener("resize",resize);resize();
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const player={id:ls.get("jbp_id")||("u"+Math.random().toString(36).slice(2,10)),name:ls.get("jbp_name")||"",pic:"",line:false};
+ls.set("jbp_id",player.id);
+let best=+ls.get("jbp_best")||0;
+let state="idle",score=0,tLeft=0,items=[],pops=[],potX=W/2,potTarget=W/2,bump=0,spawnAcc=0,last=0,clock=0,flash=null;
+const potW=()=>Math.min(W*.44,190), potY=()=>H-10-potW()*.4;
+
+function pickItem(){const tot=ITEMS.reduce((s,i)=>s+i.w,0);let r=Math.random()*tot;for(const it of ITEMS)if((r-=it.w)<0)return it;return ITEMS[0];}
+const speedMul=()=>1+(CONFIG.DURATION-tLeft)/CONFIG.DURATION*.5+(tLeft<10?.35:0);
+const spawnRate=()=>1.6+(CONFIG.DURATION-tLeft)/CONFIG.DURATION*1.4+(tLeft<10?1:0);
+function spawn(){const it=pickItem(),r=it.r*Math.min(W/400,1.15);
+  items.push({...it,r,x:r+Math.random()*(W-2*r),y:-r,vy:(170+Math.random()*60)*it.spd*speedMul()*(H/700),rot:(Math.random()-.5)*.3,ph:Math.random()*6});}
+
+function setTarget(e){const b=cv.getBoundingClientRect();potTarget=Math.max(potW()*.45,Math.min(W-potW()*.45,e.clientX-b.left));}
+cv.addEventListener("pointerdown",e=>{if(state==="play")setTarget(e);});
+cv.addEventListener("pointermove",e=>{if(state==="play"&&(e.buttons||e.pointerType==="touch"))setTarget(e);});
+
+function frame(ts){
+  const dt=Math.min((ts-(last||ts))/1000,.05);last=ts;clock+=dt;
+  g.clearRect(0,0,W,H);
+  if(state==="play"||state==="ready"){
+    if(state==="play"){tLeft-=dt;if(tLeft<=0){tLeft=0;end();}
+      spawnAcc+=dt*spawnRate();while(spawnAcc>1){spawnAcc-=1;spawn();}}
+    potX+=(potTarget-potX)*Math.min(1,dt*18);
+    const pw=potW(),py=potY();
+    for(let i=items.length-1;i>=0;i--){const it=items[i];
+      if(state==="play"){it.y+=it.vy*dt;}
+      const dx=it.x-potX,dy=it.y-(py-pw*.2);
+      if(state==="play"&&Math.abs(dx)<pw*.42&&dy>-it.r*.5&&dy<pw*.16){catchIt(it,pw,py);items.splice(i,1);continue;}
+      if(it.y>H+it.r){items.splice(i,1);continue;}
+      const s=it.r*2;
+      if(it.k==="tsmc"){g.save();g.translate(it.x,it.y);g.rotate(clock*1.2);g.fillStyle="rgba(255,236,160,.28)";
+        for(let j=0;j<10;j++){g.rotate(Math.PI/5);g.beginPath();g.moveTo(0,0);g.lineTo(s*1.1,-s*.14);g.lineTo(s*1.1,s*.14);g.fill();}g.restore();}
+      g.save();g.translate(it.x,it.y);g.rotate(it.rot+Math.sin(clock*2.2+it.ph)*.22);g.drawImage(IMG[it.k],-s/2,-s/2,s,s);g.restore();}
+    bump=Math.max(0,bump-dt*5);
+    const ph=pw*190/220,sc=1+bump*.08;
+    {const gr=g.createRadialGradient(potX,py+pw*.1,pw*.1,potX,py+pw*.1,pw*.75);gr.addColorStop(0,"rgba(255,214,120,.55)");gr.addColorStop(1,"rgba(255,214,120,0)");g.fillStyle=gr;g.fillRect(potX-pw,py-pw*.7,pw*2,pw*1.6);}
+    g.save();g.translate(potX,py);g.scale(sc,2-sc);g.drawImage(IMG.pot,-pw/2,-pw*.2-ph*.3,pw,ph);g.restore();
+    if(flash){flash.t+=dt;if(flash.t>.6)flash=null;else{g.fillStyle=flash.col;g.globalAlpha=(1-flash.t/.6)*.45;g.fillRect(0,0,W,H);g.globalAlpha=1;}}
+    for(let i=pops.length-1;i>=0;i--){const p=pops[i];p.t+=dt;if(p.t>.9){pops.splice(i,1);continue;}
+      const y=p.y-p.t*80,sz=(p.big?36:27)*(p.t<.12?.7+p.t*2.5:1);
+      g.globalAlpha=1-p.t/.9;g.font=`900 ${sz}px ${SANS}`;g.textAlign="center";g.lineJoin="round";
+      g.lineWidth=7;g.strokeStyle="#7d1710";g.strokeText(p.txt,p.x,y);g.fillStyle=p.col;g.fillText(p.txt,p.x,y);g.globalAlpha=1;}
+    if(state==="play"){$("score").textContent=score;$("time").textContent=Math.ceil(Math.min(tLeft,CONFIG.DURATION));
+      $("barI").style.transform=`scaleX(${Math.min(1,tLeft/CONFIG.DURATION)})`;$("bar").classList.toggle("hot",tLeft<10);}
+  }
+  requestAnimationFrame(frame);
+}
+function catchIt(it,pw,py){
+  let txt,col,big=false;
+  if(it.mul){score=Math.round(score*it.mul);big=true;const up=it.mul>1;txt="×2";col=up?P.goldL:"#c4f5d4";
+    flash={col:up?"#ff3b2a":"#18a057",t:0};if(!up&&navigator.vibrate)navigator.vibrate(60);}
+  else if(it.k==="bear"){score=Math.max(0,score+it.pts);txt="-100";col="#c4f5d4";big=true;flash={col:"#18a057",t:0};if(navigator.vibrate)navigator.vibrate(80);}
+  else{score=Math.max(0,score+it.pts);txt=(it.pts>0?"+":"")+it.pts;big=it.pts>=20;col=it.pts>0?P.goldL:"#e3cdb3";
+    if(it.pts<0&&navigator.vibrate)navigator.vibrate(40);}
+  bump=1;pops.push({x:potX,y:py-pw*.4,txt,col,big,t:0});
+}
+requestAnimationFrame(frame);
+
+/* ===== 流程 ===== */
+function show(id){for(const s of document.querySelectorAll(".screen"))s.classList.toggle("show",s.id===id);
+  $("lanL").style.display=$("lanR").style.display=id?"":"none";}
+const closed=()=>CONFIG.END_AT&&Date.now()>new Date(CONFIG.END_AT).getTime();
+async function begin(){
+  if(!player.line){const n=$("name").value.trim();if(!n){show("start");$("name").focus();$("name").style.borderColor=P.red;return;}player.name=n;ls.set("jbp_name",n);}
+  await ready;show(null);items=[];pops=[];score=0;potX=potTarget=W/2;state="ready";tLeft=CONFIG.DURATION;
+  $("hud").style.display="flex";$("score").textContent=0;$("time").textContent=CONFIG.DURATION;$("barI").style.transform="scaleX(1)";$("bar").classList.remove("hot");
+  let n=3;const cd=$("countdown");cd.style.display="flex";cd.textContent=n;
+  const iv=setInterval(()=>{n--;if(n>0)cd.textContent=n;else{clearInterval(iv);cd.style.display="none";state="play";spawnAcc=1;}},700);
+}
+async function end(){
+  state="over";$("hud").style.display="none";items=[];
+  const isBest=score>best;if(isBest){best=score;ls.set("jbp_best",best);}
+  $("final").textContent=score;$("bestLine").textContent=isBest?"新紀錄！財源滾滾來":`個人最佳 ${best} 分，再接再厲`;
+  $("rankLine").textContent=CONFIG.API_URL?"成績上傳中…":"每人不限次數，排行榜取最高分";show("result");
+  const res=await submit(score);
+  if(res&&res.rank)$("rankLine").textContent=`目前第 ${res.rank} 名・共 ${res.total} 人上榜`;
+  else if(closed())$("rankLine").textContent="排行榜已截止，這次成績不列入";
+  else if(CONFIG.API_URL)$("rankLine").textContent="成績上傳失敗，請再玩一次";
+}
+async function submit(s){
+  if(!CONFIG.API_URL||closed())return null;
+  try{const r=await fetch(CONFIG.API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({id:player.id,name:player.name,pic:player.pic,score:s})});return await r.json();}catch(e){return null;}
+}
+async function loadBoard(){
+  const from=state==="over"?"result":"start";show("board");$("backBtn").onclick=()=>show(from);
+  const ol=$("list");ol.innerHTML='<li class="muted">載入中…</li>';
+  let rows=null;
+  if(CONFIG.API_URL){try{rows=(await (await fetch(CONFIG.API_URL+"?top="+CONFIG.TOP_N)).json()).rows;}catch(e){}}
+  if(!rows){ol.innerHTML=CONFIG.API_URL?'<li class="muted">排行榜暫時連不上，稍後再試</li>':`<li class="muted">試玩版還沒開排行榜・你的最佳 ${best} 分</li>`;return;}
+  if(!rows.length){ol.innerHTML='<li class="muted">還沒有人上榜，快來搶頭香！</li>';return;}
+  ol.innerHTML="";rows.forEach((r,i)=>{const li=document.createElement("li");if(r.id===player.id)li.className="me";
+    const rk=document.createElement("span");rk.className="rk"+(i<3?" m":"");rk.textContent=i+1;li.appendChild(rk);
+    if(r.pic&&/^https:\/\//.test(r.pic)){const im=document.createElement("img");im.src=r.pic;im.alt="";li.appendChild(im);}
+    const nm=document.createElement("span");nm.className="nm";nm.textContent=r.name;li.appendChild(nm);
+    const sc=document.createElement("span");sc.className="sc";sc.textContent=+r.score;li.appendChild(sc);ol.appendChild(li);});
+}
+
+/* ===== 初始化 ===== */
+$("items").innerHTML=ITEMS.map(it=>`<div class="it${it.pts<0?" bad":""}${it.mul||it.k==="bear"?" x":""}"><img src="${url(SVG[it.k])}" alt=""><b>${it.name}</b><span>${it.mul?"×2":(it.pts>0?"+":"")+it.pts}</span></div>`).join("");
+$("name").value=player.name;
+if(CONFIG.END_AT)$("closeNote").textContent=closed()?"排行榜已截止，仍可試玩":`排行榜截止 ${new Date(CONFIG.END_AT).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}`;
+$("startBtn").onclick=$("againBtn").onclick=begin;
+$("boardBtn").onclick=$("boardBtn2").onclick=loadBoard;
+(async()=>{if(!CONFIG.LIFF_ID)return;
+  try{await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://static.line-scdn.net/liff/edge/2/sdk.js";s.onload=ok;s.onerror=no;document.head.appendChild(s);});
+    await liff.init({liffId:CONFIG.LIFF_ID});if(!liff.isLoggedIn()){liff.login();return;}
+    const p=await liff.getProfile();Object.assign(player,{id:"line_"+p.userId,name:p.displayName,pic:p.pictureUrl||"",line:true});
+    $("name").style.display="none";$("hello").style.display="flex";$("helloName").textContent=p.displayName;if(p.pictureUrl)$("helloPic").src=p.pictureUrl;else $("helloPic").remove();
+  }catch(e){console.warn("LIFF init failed",e);}})();
+}
+</script>
+</body>
+</html>
