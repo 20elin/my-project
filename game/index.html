@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>聚寶盆接元寶</title>
-<meta name="claude:search" content="一款手機小遊戲：拖曳紅色福袋，在 40 秒內接住掉落的元寶、紅包、0050 金幣與台積電限定金幣得分，避開土和草。加倍券讓分數 ×2，減少券扣 100 分。紅金橘配色的圓潤可愛扁平插畫，有燈籠、卷軸標題與彩帶，類似接東西的街機小遊戲。">
+<meta name="claude:search" content="一款手機小遊戲：拖曳紅色福袋，在 30 秒內接住掉落的元寶、紅包、0050 金幣與台積電限定金幣得分，避開土和草。加倍券讓分數 ×2，減少券扣 100 分。紅金橘配色的圓潤可愛扁平插畫，有燈籠、卷軸標題與彩帶，類似接東西的街機小遊戲。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E8%81%9A%E5%AF%B6%E7%9B%86%E6%8E%A5%E5%85%83%E6%99%82%E9%96%93%E5%88%B0%E6%8E%92%E8%A1%8C%E6%A6%9C0123456789" rel="stylesheet">
@@ -102,14 +102,14 @@ li .sc{font:900 16px var(--sans);color:var(--red)}
   <img class="deco lantern l" id="lanL" alt="">
   <img class="deco lantern r" id="lanR" alt="">
   <div id="hud">
-    <div class="row"><span class="pill"><img id="hudIngot" alt=""><span id="score">0</span></span><span class="pill t"><span id="time">40</span>&nbsp;秒</span></div>
+    <div class="row"><span class="pill"><img id="hudIngot" alt=""><span id="score">0</span></span><span class="pill t"><span id="time">30</span>&nbsp;秒</span></div>
     <div id="bar"><i id="barI"></i></div>
   </div>
   <div id="countdown"></div>
 
   <section class="screen show" id="start">
     <div class="banner"><svg viewBox="0 0 360 96" class="scroll"></svg><h1>聚寶盆接元寶</h1></div>
-    <p class="tag">40 秒・接越多・財越多</p>
+    <p class="tag">30 秒・接越多・財越多</p>
     <div class="hero" id="hero"><div class="glow"></div><img class="pot" id="heroPot" alt="兩個疊起來的元寶和一個紅包"></div>
     <div class="sheet">
       <h3>左右拖曳福袋來接</h3>
@@ -150,7 +150,7 @@ const CONFIG = {
   LIFF_ID: "2013174072-3tdxg8Il",      // 填入 LIFF ID 後自動用 LINE 名字與大頭貼
   API_URL: "https://script.google.com/macros/s/AKfycby6lETJsEa92uGNgWesfZvG8ns90unPJuO-BE7l7_D011Wk8yTUZKZgR8adh42AluZPQw/exec",      // Google Apps Script 網址（排行榜）
   END_AT: "",       // 截止時間，例如 "2027-01-20T18:00:00+08:00"
-  DURATION: 40,
+  DURATION: 30,
   TOP_N: 30,
 };
 const ITEMS = [
