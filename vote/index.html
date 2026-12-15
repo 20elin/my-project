@@ -14,11 +14,22 @@ header p{font-size:14px;margin-top:8px}
 h1{font-size:26px;margin-top:4px}
 .card{background:#fff;border-radius:20px;padding:20px}
 .hint{font-size:14px;color:#4a6591;margin-bottom:14px;text-align:center}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.team{border:2px solid #d6e4fa;background:#f4f8ff;border-radius:14px;padding:18px 0;font:700 16px inherit;font-family:inherit;color:#0A4FBE;cursor:pointer}
-.team b{display:block;font-size:28px}
-.team[aria-pressed=true]{background:#FF7A1A;border-color:#FF7A1A;color:#fff}
-.team:disabled{opacity:.45;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.team{position:relative;border:3px solid #d6e4fa;background:#f4f8ff;border-radius:16px;overflow:hidden}
+.pick{display:block;width:100%;border:0;background:none;padding:0;font:700 15px inherit;font-family:inherit;color:#0A4FBE;cursor:pointer}
+.pick img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.pick span{display:block;padding:9px 6px}
+.team.on{background:#FF7A1A;border-color:#FF7A1A}
+.team.on .pick{color:#fff}
+.team.on::before{content:"✓";position:absolute;left:6px;top:6px;width:26px;height:26px;line-height:26px;border-radius:50%;background:#FF7A1A;color:#fff;font-weight:700;text-align:center}
+.pick:disabled{opacity:.45;cursor:default}
+.zoom{position:absolute;right:6px;top:6px;width:32px;height:32px;border:0;border-radius:50%;background:#0008;color:#fff;cursor:pointer;display:grid;place-items:center}
+.thumbs{display:flex;justify-content:center;gap:10px;margin:14px 0}
+.thumbs figure{width:45%;font-size:16px;font-weight:700;color:#F4651A}
+.thumbs img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin-bottom:6px}
+#big{width:min(720px,94vw);padding:10px}
+#big img{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:12px}
+#big p{font-weight:700;margin:10px 0}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px #0003}
 .btn{display:block;width:100%;max-width:408px;margin:0 auto;border:0;border-radius:99px;padding:15px;font-size:17px;font-weight:700;font-family:inherit;background:#F4651A;color:#fff;cursor:pointer}
 .btn:disabled{background:#c5d0e2;cursor:default}
@@ -32,7 +43,8 @@ dialog::backdrop{background:#0009}
 .clock div{background:#eaf2ff;border-radius:14px;padding:12px 0;width:72px;font-size:12px}
 .clock b{display:block;font-size:30px;color:#F4651A;font-variant-numeric:tabular-nums}
 .row{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px;font-weight:700}
-.row span:first-child{width:52px}
+.row img{width:48px;height:36px;object-fit:cover;border-radius:6px}
+.row span.name{width:72px;line-height:1.3}
 .track{flex:1;background:#eaf2ff;border-radius:99px;height:18px;overflow:hidden}
 .fill{height:100%;background:#0A72E8;border-radius:99px}
 .row.top .fill{background:#FF7A1A}
@@ -54,17 +66,24 @@ dialog::backdrop{background:#0009}
 <div id="bar"></div>
 <dialog id="confirm">
   <h2>確定送出嗎？</h2>
-  <p class="picks" id="confirmPicks"></p>
+  <div class="thumbs" id="confirmPicks"></div>
   <p class="hint">送出後不能修改</p>
   <button class="btn" id="ok">確定送出</button>
   <button class="btn ghost" id="cancel">再想一下</button>
+</dialog>
+<dialog id="big">
+  <img id="bigImg" alt="">
+  <p id="bigName"></p>
+  <button class="btn ghost" id="bigClose">關閉</button>
 </dialog>
 <script>
 // ===== 設定：兩個都填好才會正式運作，留空就是假資料示範版 =====
 const LIFF_ID = "2013174072-Pog3Becb";   // 例：2001234567-AbCdEfGh
 const API_URL = "https://script.google.com/macros/s/AKfycbxh9RBANr0nR3lKOM8ZVEKyy5nQb0sQsdSoc4SDIqBdmx9c2NmAzoSYKv--fsWYFWK57g/exec";   // Apps Script 部署後的 /exec 網址
 const TITLE = "最佳造型獎投票";
-const TEAMS = ["第 1 組","第 2 組","第 3 組","第 4 組","第 5 組","第 6 組","第 7 組","第 8 組","第 9 組"];
+const DEFAULT_NAME = "ＯＯＯ組";   // 試算表還沒填組名時顯示
+// 沒有合照時的示意圖（灰底五人剪影）
+const PLACEHOLDER = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20300%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23d9d9d9%22/%3E%3Cg%20fill%3D%22%23b4b4b4%22%20stroke%3D%22%23d9d9d9%22%20stroke-width%3D%224%22%3E%3Ccircle%20cx%3D%22128%22%20cy%3D%22118%22%20r%3D%2228%22/%3E%3Cpath%20d%3D%22M74.80000000000001%20300V206.2C74.80000000000001%20171.62%2096.08000000000001%20153.0%20128%20153.0S181.2%20171.62%20181.2%20206.2V300Z%22/%3E%3Ccircle%20cx%3D%22272%22%20cy%3D%22118%22%20r%3D%2228%22/%3E%3Cpath%20d%3D%22M218.8%20300V206.2C218.8%20171.62%20240.08%20153.0%20272%20153.0S325.2%20171.62%20325.2%20206.2V300Z%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23adadad%22%20stroke%3D%22%23d9d9d9%22%20stroke-width%3D%224%22%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%22152%22%20r%3D%2231%22/%3E%3Cpath%20d%3D%22M3.1000000000000014%20300V249.65C3.1000000000000014%20211.365%2026.660000000000004%20190.75%2062%20190.75S120.9%20211.365%20120.9%20249.65V300Z%22/%3E%3Ccircle%20cx%3D%22338%22%20cy%3D%22152%22%20r%3D%2231%22/%3E%3Cpath%20d%3D%22M279.1%20300V249.65C279.1%20211.365%20302.66%20190.75%20338%20190.75S396.9%20211.365%20396.9%20249.65V300Z%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23a6a6a6%22%20stroke%3D%22%23d9d9d9%22%20stroke-width%3D%224%22%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22138%22%20r%3D%2237%22/%3E%3Cpath%20d%3D%22M129.7%20300V254.55C129.7%20208.855%20157.82%20184.25%20200%20184.25S270.3%20208.855%20270.3%20254.55V300Z%22/%3E%3C/g%3E%3C/svg%3E"
 // ============================================================
 
 const DEMO = !LIFF_ID || !API_URL;
@@ -92,6 +111,15 @@ function keep(data){
 }
 const left = () => (state.openAt || 0) - (Date.now() + offset);
 
+// 組別在畫面上不編號；n（1～9）只用來存票和對應照片
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const team = n => (state.teams && state.teams[n-1]) || {};
+const nameOf = n => esc(team(n).name || DEFAULT_NAME);
+const photoOf = (n, size) => team(n).photo ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(team(n).photo)}&sz=w${size}` : PLACEHOLDER;
+const img = (n, size) => `<img src="${photoOf(n,size)}" alt="${nameOf(n)}" onerror="this.onerror=null;this.src=PLACEHOLDER">`;
+const thumbs = list => list.map(n => `<figure>${img(n,600)}<figcaption>${nameOf(n)}</figcaption></figure>`).join("");
+const ZOOM = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v6M8 11h6"/></svg>';
+
 function countdown(app){
   const d = new Date(state.openAt);
   app.className = "card center";
@@ -114,26 +142,32 @@ function render(){
     countdown(app);
   } else if (state.revealed) {
     const total = state.counts, max = Math.max(...total, 1);
-    const order = TEAMS.map((name,i)=>({name, n: total[i]})).sort((a,b)=>b.n-a.n);
+    const order = total.map((v,i)=>({id: i+1, v})).sort((a,b)=>b.v-a.v);
     app.className = "card";
     app.innerHTML = '<h2 class="center">投票結果</h2>' + order.map(t =>
-      `<div class="row ${t.n===max?"top":""}"><span>${t.name}</span><div class="track"><div class="fill" style="width:${t.n/max*100}%"></div></div><span>${t.n} 票</span></div>`).join("");
+      `<div class="row ${t.v===max?"top":""}">${img(t.id,200)}<span class="name">${nameOf(t.id)}</span><div class="track"><div class="fill" style="width:${t.v/max*100}%"></div></div><span>${t.v} 票</span></div>`).join("");
   } else if (state.voted) {
     app.className = "card center";
-    app.innerHTML = `<h2>投票完成 🎉</h2><p>你投給</p><p class="picks">${state.voted.map(n=>TEAMS[n-1]).join("、")}</p><p class="hint">結果會在現場統一公布，公布後這個畫面會自動更新。</p>`;
+    app.innerHTML = `<h2>投票完成 🎉</h2><p>你投給</p><div class="thumbs">${thumbs(state.voted)}</div><p class="hint">結果會在現場統一公布，公布後這個畫面會自動更新。</p>`;
   } else {
     app.className = "card";
-    app.innerHTML = '<p class="hint">請選 2 個不同的組別，送出後不能修改</p><div class="grid">' + TEAMS.map((t,i)=>{
-      const on = picks.includes(i+1);
-      return `<button class="team" data-n="${i+1}" aria-pressed="${on}" ${!on && picks.length===2 ? "disabled" : ""}>第<b>${i+1}</b>組</button>`;
+    app.innerHTML = '<p class="hint">請選 2 個不同的組別，送出後不能修改</p><div class="grid">' + [1,2,3,4,5,6,7,8,9].map(n=>{
+      const on = picks.includes(n);
+      return `<div class="team ${on?"on":""}"><button class="pick" data-n="${n}" aria-pressed="${on}" ${!on && picks.length===2 ? "disabled" : ""}>${img(n,600)}<span>${nameOf(n)}</span></button><button class="zoom" data-n="${n}" aria-label="放大照片">${ZOOM}</button></div>`;
     }).join("") + "</div>";
-    app.querySelectorAll(".team").forEach(b => b.onclick = () => {
+    app.querySelectorAll(".pick").forEach(b => b.onclick = () => {
       const n = +b.dataset.n;
       picks = picks.includes(n) ? picks.filter(x=>x!==n) : [...picks, n];
       render();
     });
+    app.querySelectorAll(".zoom").forEach(b => b.onclick = () => {
+      const n = +b.dataset.n;
+      $("bigImg").src = photoOf(n, 1600);
+      $("bigName").innerHTML = nameOf(n);
+      $("big").showModal();
+    });
     bar.innerHTML = `<div class="bar"><button class="btn" id="send" ${picks.length===2 && !sending?"":"disabled"}>${sending?"送出中…":`送出（已選 ${picks.length} / 2）`}</button></div>`;
-    $("send").onclick = () => { $("confirmPicks").textContent = picks.map(n=>TEAMS[n-1]).join("、"); $("confirm").showModal(); };
+    $("send").onclick = () => { $("confirmPicks").innerHTML = thumbs(picks); $("confirm").showModal(); };
   }
   if (DEMO) {
     $("demo").innerHTML = '<div class="demo">示範版（假資料）<br><button id="soon">模擬倒數 10 秒</button><button id="reveal">模擬主辦公布結果</button><button id="reset">重新開始</button></div>';
@@ -152,6 +186,7 @@ async function refresh(){
   timer = setTimeout(refresh, 10000 + Math.random()*3000);
 }
 
+$("bigClose").onclick = () => $("big").close();
 $("cancel").onclick = () => $("confirm").close();
 $("ok").onclick = async () => {
   $("confirm").close(); sending = true; render();
