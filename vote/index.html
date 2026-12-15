@@ -89,12 +89,14 @@ const DEMO = !LIFF_ID || !API_URL;
 const $ = id => document.getElementById(id);
 let state = null, picks = [], sending = false, timer, tick, offset = 0;
 const demoDB = { openAt:0, voted:null, revealed:false, base:[6,11,4,15,9,7,12,3,5] };
+const demoTeams = demoDB.base.map((_,i)=>({ id:i+1, name:"", photo:null }));
 
 async function api(action, extra){
   if (DEMO) {
     if (action === "vote") demoDB.voted = extra.teams;
-    const counts = demoDB.base.map((n,i)=> n + (demoDB.voted && demoDB.voted.includes(i+1) ? 1 : 0));
-    return { ok:true, openAt:demoDB.openAt, now:Date.now(), voted:demoDB.voted, revealed:demoDB.revealed, counts: demoDB.revealed ? counts : null };
+    const counts = {};
+    demoDB.base.forEach((n,i)=>{ counts[i+1] = n + (demoDB.voted && demoDB.voted.includes(i+1) ? 1 : 0); });
+    return { ok:true, openAt:demoDB.openAt, now:Date.now(), voted:demoDB.voted, revealed:demoDB.revealed, counts: demoDB.revealed ? counts : null, teams: demoTeams };
   }
   const res = await fetch(API_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" },
     body: JSON.stringify({ action, idToken: liff.getIDToken(), ...extra }) });
@@ -110,9 +112,9 @@ function keep(data){
 }
 const left = () => (state.openAt || 0) - (Date.now() + offset);
 
-// 組別在畫面上不編號；n（1～9）只用來存票和對應照片
+// 組別在畫面上不編號；id（組別編號）只用來存票和對應照片
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const team = n => (state.teams && state.teams[n-1]) || {};
+const team = n => ((state.teams || []).find(t => t.id === n)) || {};
 const nameOf = n => esc(team(n).name || DEFAULT_NAME);
 const photoOf = (n, size) => team(n).photo ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(team(n).photo)}&sz=w${size}` : PLACEHOLDER;
 const img = (n, size) => `<img src="${photoOf(n,size)}" alt="${nameOf(n)}" onerror="this.onerror=null;this.src=PLACEHOLDER">`;
@@ -140,8 +142,9 @@ function render(){
   if (!state.revealed && !state.voted && left() > 0) {
     countdown(app);
   } else if (state.revealed) {
-    const total = state.counts, max = Math.max(...total, 1);
-    const order = total.map((v,i)=>({id: i+1, v})).sort((a,b)=>b.v-a.v);
+    const total = state.counts || {};
+    const order = (state.teams || []).map(t=>({id: t.id, v: total[t.id] || 0})).sort((a,b)=>b.v-a.v);
+    const max = Math.max(...order.map(t=>t.v), 1);
     app.className = "";
     app.innerHTML = '<h2 class="center">投票結果</h2>' + order.map(t =>
       `<div class="row ${t.v===max?"top":""}">${img(t.id,200)}<span class="name">${nameOf(t.id)}</span><div class="track"><div class="fill" style="width:${t.v/max*100}%"></div></div><span>${t.v} 票</span></div>`).join("");
@@ -150,7 +153,7 @@ function render(){
     app.innerHTML = `<h2>投票完成 🎉</h2><p>你投給</p><div class="thumbs">${thumbs(state.voted)}</div><p class="hint">結果會在現場統一公布，公布後這個畫面會自動更新。</p>`;
   } else {
     app.className = "";
-    app.innerHTML = '<p class="hint">請選 2 個不同的組別，送出後不能修改</p><div class="grid">' + [1,2,3,4,5,6,7,8,9].map(n=>{
+    app.innerHTML = '<p class="hint">請選 2 個不同的組別，送出後不能修改</p><div class="grid">' + (state.teams || []).map(t=>t.id).map(n=>{
       const on = picks.includes(n);
       return `<div class="team ${on?"on":""}"><button class="pick" data-n="${n}" aria-pressed="${on}" ${!on && picks.length===2 ? "disabled" : ""}>${img(n,600)}<span>${nameOf(n)}</span></button><button class="zoom" data-n="${n}" aria-label="放大照片">${ZOOM}</button></div>`;
     }).join("") + "</div>";

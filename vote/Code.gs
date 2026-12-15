@@ -1,6 +1,6 @@
 // 貼到 Google 試算表的「擴充功能 → Apps Script」
 const CHANNEL_ID = '2013174072';   // LINE Login 頻道的 Channel ID（數字）
-const FOLDER_NAME = '尾牙投票合照';   // 雲端硬碟資料夾，照片檔名 1～9
+const FOLDER_NAME = '尾牙投票合照';   // 雲端硬碟資料夾，照片檔名 = 組別編號
 const DEFAULT_NAME = 'ＯＯＯ組';
 
 // 第一次使用先手動執行一次，建立兩個工作表
@@ -15,7 +15,7 @@ function setup() {
   settings.getRange('B2').setNumberFormat('yyyy/mm/dd hh:mm')
     .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build());
   const folder = photoFolder();
-  settings.getRange('A3').setValue('合照資料夾（照片檔名 1～9）');
+  settings.getRange('A3').setValue('合照資料夾（照片檔名 = 組別編號）');
   settings.getRange('B3').setValue(folder.getUrl());
   settings.autoResizeColumn(1);
   settings.setColumnWidth(2, 160);
@@ -43,38 +43,47 @@ function photoFolder() {
   return folder;
 }
 
-// 依檔名 1～9 找照片；同一組有多張時用最新上傳的。快取 30 秒，避免大家同時讀雲端硬碟
+// 依檔名（組別編號）找照片；同一組有多張時用最新上傳的。快取 30 秒，避免大家同時讀雲端硬碟
 function photos() {
   const cache = CacheService.getScriptCache();
   const hit = cache.get('photos');
   if (hit) return JSON.parse(hit);
-  const found = [null, null, null, null, null, null, null, null, null];
-  const times = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const found = {}, times = {};
   const id = PropertiesService.getScriptProperties().getProperty('folderId');
   if (id) {
     const files = DriveApp.getFolderById(id).getFiles();
     while (files.hasNext()) {
       const f = files.next();
-      const m = f.getName().trim().match(/^([1-9])(\.[A-Za-z0-9]+)?$/);
+      const m = f.getName().trim().match(/^(\d{1,3})(\.[A-Za-z0-9]+)?$/);
       if (!m || f.getMimeType().indexOf('image/') !== 0) continue;
-      const i = Number(m[1]) - 1;
+      const n = Number(m[1]);
       const t = f.getDateCreated().getTime();
-      if (t > times[i]) { times[i] = t; found[i] = f.getId(); }
+      if (t > (times[n] || 0)) { times[n] = t; found[n] = f.getId(); }
     }
   }
   cache.put('photos', JSON.stringify(found), 30);
   return found;
 }
 
+// 組別清單：teams 分頁 A 欄是編號、B 欄是組名；組名留空的列不算
+function teamIds() {
+  const s = sheet('teams');
+  const seen = {}, list = [];
+  if (!s || s.getLastRow() < 2) return list;
+  s.getRange(2, 1, s.getLastRow() - 1, 2).getValues().forEach(r => {
+    const n = Number(r[0]);
+    if (Number.isInteger(n) && n >= 1 && String(r[1]).trim() && !seen[n]) { seen[n] = true; list.push({ id: n, name: String(r[1]).trim() }); }
+  });
+  return list;
+}
+
 // 投票開放前不回傳照片
 function teamList(open) {
-  const s = sheet('teams');
-  const names = s ? s.getRange('B2:B10').getValues() : [];
-  let ids = [];
+  let ids = {};
   if (open) {
     try { ids = photos(); } catch (e) {}   // 讀不到照片時仍可投票
   }
-  return [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ({ name: String((names[i] && names[i][0]) || DEFAULT_NAME), photo: ids[i] || null }));
+  return teamIds().map(t => ({ id: t.id, name: t.name, photo: ids[t.id] || null }));
 }
 
 function doPost(e) {
@@ -91,8 +100,9 @@ function doPost(e) {
         if (Date.now() < openAt()) return reply({ ok: false, message: '投票還沒開始' });
         if (findVote(user.sub)) return reply({ ok: false, message: '這個 LINE 帳號已經投過了' });
         const t = body.teams;
+        const ok = teamIds().map(x => x.id);
         const valid = Array.isArray(t) && t.length === 2 && t[0] !== t[1] &&
-          t.every(n => Number.isInteger(n) && n >= 1 && n <= 9);
+          t.every(n => ok.indexOf(n) >= 0);
         if (!valid) return reply({ ok: false, message: '請選 2 個不同的組別' });
         sheet('votes').appendRow([new Date(), user.sub, safe(user.name), t[0], t[1]]);
         SpreadsheetApp.flush();
@@ -133,8 +143,9 @@ function findVote(userId) {
   return row ? [Number(row[3]), Number(row[4])] : null;
 }
 function tally() {
-  const counts = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  rows().forEach(r => [r[3], r[4]].forEach(n => { if (n >= 1 && n <= 9) counts[n - 1]++; }));
+  const counts = {};
+  teamIds().forEach(t => { counts[t.id] = 0; });
+  rows().forEach(r => [r[3], r[4]].forEach(n => { if (n in counts) counts[n]++; }));
   return counts;
 }
 function safe(s) { s = String(s || ''); return /^[=+\-@]/.test(s) ? "'" + s : s; }
