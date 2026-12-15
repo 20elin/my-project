@@ -379,8 +379,7 @@ function frame(ts){
     const pw=potW(),py=potY();
     for(let i=items.length-1;i>=0;i--){const it=items[i];
       if(state==="play"){it.y+=it.vy*dt;}
-      const dx=it.x-potX,dy=it.y-(py-pw*.2);
-      if(state==="play"&&Math.abs(dx)<pw*.42&&dy>-it.r*.5&&dy<pw*.16){catchIt(it,pw,py);items.splice(i,1);continue;}
+      if(state==="play"&&hitBag(it,pw,py)){catchIt(it,pw,py);items.splice(i,1);continue;}
       if(it.y>H+it.r){items.splice(i,1);continue;}
       const s=it.r*2;
       if(it.k==="tsmc"){g.save();g.translate(it.x,it.y);g.rotate(clock*1.2);g.fillStyle="rgba(255,236,160,.28)";
@@ -399,6 +398,14 @@ function frame(ts){
       $("barI").style.transform=`scaleX(${Math.min(1,tLeft/CONFIG.DURATION)})`;$("bar").classList.toggle("hot",tLeft<10);}
   }
   requestAnimationFrame(frame);
+}
+// 福袋的實際形狀（圖片座標 220x190）：袋口＋金幣堆是矩形，袋身是橢圓；物件邊緣碰到就算接到
+function hitBag(it,pw,py){
+  const ph=pw*190/220,top=py-pw*.2-ph*.3,k=220/pw;
+  const cx=(it.x-potX)*k+110,cy=(it.y-top)*(190/ph),rr=it.r*.8*k;
+  const nx=Math.max(46,Math.min(174,cx)),ny=Math.max(18,Math.min(86,cy));
+  if((cx-nx)**2+(cy-ny)**2<rr*rr)return true;
+  return ((cx-110)/(88+rr))**2+((cy-133)/(50+rr))**2<1;
 }
 function catchIt(it,pw,py){
   let txt,col,big=false;
