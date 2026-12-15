@@ -70,7 +70,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1}
 .sheet h3::before,.sheet h3::after{content:"";flex:1;height:2px;border-radius:2px;background:#f3d391}
 .board{display:flex;flex-direction:column;gap:6px}
 .grp{display:flex;align-items:center;gap:8px;padding:8px;border-radius:16px;background:#fff}
-.play{flex:none;padding:0 22px;height:54px;font-size:20px;color:var(--redX);box-shadow:0 6px 0 var(--goldD),0 10px 24px rgba(90,10,5,.35);border-radius:999px;letter-spacing:.1em;animation:pulse 1.6s ease-in-out infinite}
+.play{flex:none;margin-left:auto;padding:0 22px;height:54px;font-size:20px;color:var(--redX);box-shadow:0 6px 0 var(--goldD),0 10px 24px rgba(90,10,5,.35);border-radius:999px;letter-spacing:.1em;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.04)}}
 .note{margin:0;font:600 13px/1.4 var(--sans);color:var(--goldL);text-align:center}
 .note.dark{color:#a0624f;margin:12px 0}
@@ -96,7 +96,7 @@ button.red{background:var(--red);color:#fff;box-shadow:0 5px 0 var(--redD)}
 button.red:active{box-shadow:0 2px 0 var(--redD)}
 .link{background:none;box-shadow:none;height:44px;color:var(--red);font-size:15px;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
 .sub{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:13px;color:#a0624f}
-#hello{display:none;align-items:center;gap:10px;font:800 17px var(--sans)}
+#hello{flex:1;min-width:0;display:none;align-items:center;gap:10px;font:800 17px var(--sans);overflow:hidden;white-space:nowrap}
 #hello img{width:40px;height:40px;border-radius:50%}
 .medal{position:relative;width:min(64vw,260px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:auto 0}
 .medal svg{position:absolute;inset:0;width:100%;height:100%}
