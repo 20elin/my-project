@@ -64,6 +64,7 @@ input{flex:1;font:700 16px var(--sans);padding:0 14px;height:54px;border:2px sol
 input:focus{outline:3px solid var(--gold);outline-offset:1px}
 button{font:900 19px/1 var(--sans);color:var(--redX);background:var(--gold);border:none;border-radius:18px;height:54px;padding:0 22px;box-shadow:0 5px 0 var(--goldD);cursor:pointer;white-space:nowrap;letter-spacing:.05em}
 button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--goldD)}
+button:disabled{opacity:.6}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 button.red{background:var(--red);color:#fff;box-shadow:0 5px 0 var(--redD)}
 button.red:active{box-shadow:0 2px 0 var(--redD)}
@@ -401,11 +402,13 @@ if(CONFIG.END_AT)$("closeNote").textContent=closed()?"排行榜已截止，仍�
 $("startBtn").onclick=$("againBtn").onclick=begin;
 $("boardBtn").onclick=$("boardBtn2").onclick=loadBoard;
 (async()=>{if(!CONFIG.LIFF_ID)return;
+  const fallback=()=>{$("name").style.display="";$("hello").style.display="none";$("startBtn").disabled=false;};
+  $("name").style.display="none";$("hello").style.display="flex";$("helloPic").style.visibility="hidden";$("helloName").textContent="讀取 LINE 資料中…";$("startBtn").disabled=true;
   try{await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://static.line-scdn.net/liff/edge/2/sdk.js";s.onload=ok;s.onerror=no;document.head.appendChild(s);});
     await liff.init({liffId:CONFIG.LIFF_ID});if(!liff.isLoggedIn()){liff.login();return;}
     const p=await liff.getProfile();Object.assign(player,{id:"line_"+p.userId,name:p.displayName,pic:p.pictureUrl||"",line:true});
-    $("name").style.display="none";$("hello").style.display="flex";$("helloName").textContent=p.displayName;if(p.pictureUrl)$("helloPic").src=p.pictureUrl;else $("helloPic").remove();
-  }catch(e){console.warn("LIFF init failed",e);}})();
+    $("name").style.display="none";$("hello").style.display="flex";$("helloName").textContent=p.displayName;if(p.pictureUrl){$("helloPic").src=p.pictureUrl;$("helloPic").style.visibility="";}else $("helloPic").remove();$("startBtn").disabled=false;
+  }catch(e){console.warn("LIFF init failed",e);fallback();}})();
 }
 </script>
 </body>
